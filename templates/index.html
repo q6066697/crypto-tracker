@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Крипто-трекер — Топ-10 криптовалют</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #21262d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --red: #f85149;
+    --accent: #58a6ff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 1.6rem; font-weight: 600; }
+  h1 span { color: var(--accent); }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  .dot.error { background: var(--red); animation: none; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 760px; }
+  th, td { padding: 14px 16px; text-align: right; white-space: nowrap; }
+  th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  th:nth-child(1), td:nth-child(1) { text-align: center; width: 48px; }
+  th:nth-child(2), td:nth-child(2) { text-align: left; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(88, 166, 255, 0.06); }
+
+  .coin {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .coin img { width: 28px; height: 28px; border-radius: 50%; }
+  .coin .name { font-weight: 600; }
+  .coin .symbol {
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+  }
+
+  .price { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .change { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .muted { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .flash-up { animation: flashGreen 0.8s; }
+  .flash-down { animation: flashRed 0.8s; }
+  @keyframes flashGreen { 0% { background: rgba(63, 185, 80, 0.25); } 100% { background: transparent; } }
+  @keyframes flashRed { 0% { background: rgba(248, 81, 73, 0.25); } 100% { background: transparent; } }
+
+  .spark { width: 120px; height: 36px; }
+
+  .message {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .message.error { color: var(--red); }
+
+  footer {
+    margin-top: 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* ─── Авторизация ─── */
+  .auth-area { display: flex; align-items: center; gap: 12px; }
+  .btn {
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d1117;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .user-greeting { font-size: 0.9rem; }
+  .user-greeting b { color: var(--accent); }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 380px;
+    padding: 24px;
+    position: relative;
+  }
+  .modal-close {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.3rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .tab {
+    flex: 1;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab.active { background: var(--card); color: var(--text); }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .form-group input {
+    width: 100%;
+    font: inherit;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+  .form-group input:focus { border-color: var(--accent); }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .checkbox-row input { accent-color: var(--accent); }
+  .form-error {
+    color: var(--red);
+    font-size: 0.82rem;
+    margin-bottom: 12px;
+    min-height: 1em;
+  }
+  .modal .btn-primary { width: 100%; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📈 Крипто-трекер <span>Топ-10</span></h1>
+    <div class="status">
+      <div class="dot" id="dot"></div>
+      <span id="status-text">Загрузка…</span>
+    </div>
+    <div class="auth-area" id="auth-area">
+      <button class="btn" id="open-auth">Войти</button>
+    </div>
+  </header>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Монета</th>
+          <th>Цена</th>
+          <th>24ч %</th>
+          <th>Капитализация</th>
+          <th>Объём (24ч)</th>
+          <th>7 дней</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="7" class="message">Загрузка данных…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    Данные: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko API</a>
+    · Обновление каждые 30 секунд
+  </footer>
+</div>
+
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal">
+    <button class="modal-close" id="close-auth" aria-label="Закрыть">✕</button>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-login" data-form="login">Вход</button>
+      <button class="tab" id="tab-register" data-form="register">Регистрация</button>
+    </div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="login-password">Пароль</label>
+        <input type="password" id="login-password" required autocomplete="current-password">
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="login-remember" checked>
+        <label for="login-remember">Запомнить меня</label>
+      </div>
+      <div class="form-error" id="login-error"></div>
+      <button type="submit" class="btn btn-primary">Войти</button>
+    </form>
+
+    <form id="register-form" hidden>
+      <div class="form-group">
+        <label for="reg-name">Имя</label>
+        <input type="text" id="reg-name" required minlength="2" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="reg-email">Email</label>
+        <input type="email" id="reg-email" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Пароль (минимум 6 символов)</label>
+        <input type="password" id="reg-password" required minlength="6" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="reg-password2">Повторите пароль</label>
+        <input type="password" id="reg-password2" required autocomplete="new-password">
+      </div>
+      <div class="form-error" id="register-error"></div>
+      <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ─── Курсы криптовалют ─── */
+const API_URL = '/api/crypto';
+const REFRESH_MS = 30000;
+
+const tbody = document.getElementById('tbody');
+const dot = document.getElementById('dot');
+const statusText = document.getElementById('status-text');
+
+const prevPrices = {};
+
+const bigFmt = new Intl.NumberFormat('ru-RU', {
+  style: 'currency', currency: 'USD', notation: 'compact',
+  compactDisplay: 'short', maximumFractionDigits: 2
+});
+
+function formatPrice(value) {
+  const digits = value >= 1 ? 2 : 6;
+  return new Intl.NumberFormat('ru-RU', {
+    style: 'currency', currency: 'USD',
+    minimumFractionDigits: 2, maximumFractionDigits: digits
+  }).format(value);
+}
+
+function sparklineSVG(prices, isUp) {
+  if (!prices || prices.length < 2) return '';
+  const w = 120, h = 36, pad = 2;
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max - min || 1;
+  const step = (w - pad * 2) / (prices.length - 1);
+  const points = prices.map((p, i) => {
+    const x = pad + i * step;
+    const y = h - pad - ((p - min) / range) * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const color = isUp ? '#3fb950' : '#f85149';
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5"/>
+  </svg>`;
+}
+
+function render(coins) {
+  tbody.innerHTML = coins.map(coin => {
+    const change24 = coin.price_change_percentage_24h ?? 0;
+    const changeClass = change24 >= 0 ? 'up' : 'down';
+    const arrow = change24 >= 0 ? '▲' : '▼';
+
+    const spark = coin.sparkline_in_7d && coin.sparkline_in_7d.price;
+    const sparkUp = spark && spark.length > 1
+      ? spark[spark.length - 1] >= spark[0]
+      : change24 >= 0;
+
+    let flashClass = '';
+    const prev = prevPrices[coin.id];
+    if (prev !== undefined && prev !== coin.current_price) {
+      flashClass = coin.current_price > prev ? 'flash-up' : 'flash-down';
+    }
+    prevPrices[coin.id] = coin.current_price;
+
+    return `<tr class="${flashClass}">
+      <td class="muted">${coin.market_cap_rank}</td>
+      <td>
+        <div class="coin">
+          <img src="${coin.image}" alt="${coin.symbol}">
+          <div>
+            <div class="name">${coin.name}</div>
+            <div class="symbol">${coin.symbol}</div>
+          </div>
+        </div>
+      </td>
+      <td class="price">${formatPrice(coin.current_price)}</td>
+      <td class="change ${changeClass}">${arrow} ${Math.abs(change24).toFixed(2)}%</td>
+      <td class="muted">${bigFmt.format(coin.market_cap)}</td>
+      <td class="muted">${bigFmt.format(coin.total_volume)}</td>
+      <td>${sparklineSVG(spark, sparkUp)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function load() {
+  try {
+    const res = await fetch(API_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const coins = await res.json();
+    if (!Array.isArray(coins)) throw new Error('bad payload');
+    render(coins);
+    dot.classList.remove('error');
+    statusText.textContent = 'Обновлено: ' +
+      new Date().toLocaleTimeString('ru-RU');
+  } catch (err) {
+    dot.classList.add('error');
+    statusText.textContent = 'Ошибка загрузки, повтор через 30 с';
+    if (!tbody.querySelector('.coin')) {
+      tbody.innerHTML = '<tr><td colspan="7" class="message error">' +
+        'Не удалось загрузить данные. Проверьте подключение к интернету.</td></tr>';
+    }
+  }
+}
+
+load();
+setInterval(load, REFRESH_MS);
+
+/* ─── Авторизация через серверное API ─── */
+const authArea = document.getElementById('auth-area');
+const authModal = document.getElementById('auth-modal');
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+const loginError = document.getElementById('login-error');
+const registerError = document.getElementById('register-error');
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Ошибка сервера (${res.status})`);
+  return data;
+}
+
+function showUser(user) {
+  if (user) {
+    authArea.innerHTML = `
+      <span class="user-greeting">Привет, <b></b></span>
+      <button class="btn" id="logout-btn">Выйти</button>`;
+    authArea.querySelector('.user-greeting b').textContent = user.name;
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try { await api('/api/logout', {}); } catch {}
+      showUser(null);
+    });
+  } else {
+    authArea.innerHTML = '<button class="btn" id="open-auth">Войти</button>';
+    document.getElementById('open-auth').addEventListener('click', openModal);
+  }
+}
+
+function openModal() {
+  authModal.classList.add('open');
+  document.getElementById('login-email').focus();
+}
+function closeModal() {
+  authModal.classList.remove('open');
+  loginForm.reset();
+  registerForm.reset();
+  loginError.textContent = '';
+  registerError.textContent = '';
+}
+
+document.getElementById('close-auth').addEventListener('click', closeModal);
+authModal.addEventListener('click', e => {
+  if (e.target === authModal) closeModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && authModal.classList.contains('open')) closeModal();
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const isLogin = tab.dataset.form === 'login';
+    loginForm.hidden = !isLogin;
+    registerForm.hidden = isLogin;
+    loginError.textContent = '';
+    registerError.textContent = '';
+  });
+});
+
+registerForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  registerError.textContent = '';
+
+  const password = document.getElementById('reg-password').value;
+  const password2 = document.getElementById('reg-password2').value;
+  if (password !== password2) {
+    registerError.textContent = 'Пароли не совпадают';
+    return;
+  }
+
+  try {
+    const data = await api('/api/register', {
+      name: document.getElementById('reg-name').value.trim(),
+      email: document.getElementById('reg-email').value.trim(),
+      password
+    });
+    closeModal();
+    showUser(data.user);
+  } catch (err) {
+    registerError.textContent = err.message;
+  }
+});
+
+loginForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  loginError.textContent = '';
+
+  try {
+    const data = await api('/api/login', {
+      email: document.getElementById('login-email').value.trim(),
+      password: document.getElementById('login-password').value,
+      remember: document.getElementById('login-remember').checked
+    });
+    closeModal();
+    showUser(data.user);
+  } catch (err) {
+    loginError.textContent = err.message;
+  }
+});
+
+api('/api/me').then(data => showUser(data.user)).catch(() => showUser(null));
+</script>
+</body>
+</html>

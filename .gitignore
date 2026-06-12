@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# База данных с пользователями — не публиковать
+users.db
+
+# Локальные настройки инструментов
+.claude/
+.vscode/
+.idea/
+
+# ОС
+Thumbs.db
+.DS_Store
